@@ -58,7 +58,9 @@ $('type').addEventListener('change', () => pick($('type').value));
 function pick(k) { kind = k; $('type').value = k; for (const q of $('kinds').children) q.setAttribute('aria-pressed', q.dataset.kind === k); draw(); }
 $('list').addEventListener('click', e => { if (e.target.closest('.close')) return close(true); const c = e.target.closest('.card'); if (c) show(c.dataset.id); });
 $('search').addEventListener('input', draw); for (const id of ['temper', 'sort']) $(id).addEventListener('change', draw);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !$('qr').open) close(true); });
+$('qr-open').addEventListener('click', () => $('qr').showModal());
+$('qr').addEventListener('click', e => { if (e.target === $('qr') || e.target.closest('.close')) $('qr').close(); });   // the cross, or anywhere outside
 // back to top: shown on narrow screens (style.css) once the list has been scrolled a screen down
 const far = () => { $('top').hidden = scrollY < innerHeight; };
 addEventListener('scroll', far, { passive: true }); far();
