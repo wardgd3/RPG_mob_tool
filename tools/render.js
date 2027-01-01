@@ -1,11 +1,11 @@
 // Draws a creature from the mod's own model and texture to a transparent picture (orthographic, smoothed, glowing parts at full brightness).
 'use strict';
-function render(M, parts, tex, glow, TW, TH, { yaw = 32, pitch = 10, size = 520, pose = {} } = {}) {
-	const SS = 2, full = size * SS, pad = 8 * SS, mats = M.matrices(parts, pose), tris = [];
+function render(M, parts, tex, glow, TW, TH, { yaw = 32, pitch = 10, size = 520, pose = {}, density = 1 } = {}) {   // density: picture dots in the texture to each one the model counts
+	const SS = 2, full = size * SS, pad = 8 * SS, mats = M.matrices(parts, pose), tris = []; TW *= density; TH *= density;
 	const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, cy = Math.cos(a), sy = Math.sin(a), cp = Math.cos(b), sp = Math.sin(b);
 	const view = ([x, y, z]) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy; return [x1, y * cp - z1 * sp, y * sp + z1 * cp]; };
 	M.walk(parts, p => { const m = mats.get(p); for (const box of p.boxes) for (const f of M.faces(box)) {
-		const [u1, v1, u2, v2] = f.uv; if (u1 === u2 || v1 === v2) continue;
+		const [u1, v1, u2, v2] = f.uv.map(v => v * density); if (u1 === u2 || v1 === v2) continue;
 		const P = f.c.map(c => { const w = M.apply(m, c); return [w[0], -w[1], -w[2]]; }), uv = [[u2, v1], [u1, v1], [u1, v2], [u2, v2]];
 		const d = P[1].map((v, k) => v - P[0][k]), e = P[2].map((v, k) => v - P[0][k]), n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], l = Math.hypot(...n) || 1;
 		const lit = 0.5 + 0.55 * Math.abs((n[0] * -0.4 + n[1] * 0.75 + n[2] * 0.55) / l / 1.012), V = P.map(view);
