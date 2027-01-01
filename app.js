@@ -7,8 +7,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const num = v => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const PLAYER_HP = 100, BLOW = 5, PER_PLAYER = 0.85;   // RpgCombat.SCALE and RpgBossHealth.PER_PLAYER in the mod
 
+const USED = m => m.used ? 'Used in the game' : 'Not used in the game yet', dot = (m, hide) => `<span class="dot ${m.used ? 'used' : 'unused'}" ${hide ? 'aria-hidden="true"' : `role="img" aria-label="${USED(m)}" title="${USED(m)}"`}></span>`;
+
 function card(m) {
-	return `<button class="card" id="card-${m.id}" data-id="${m.id}" aria-expanded="false"><img src="images/${m.id}.png" alt="" loading="lazy"><span class="name">${esc(m.name)}</span><span class="sub">${m.level ? 'Level ' + m.level : esc(m.group)}</span></button>`;
+	return `<button class="card" id="card-${m.id}" data-id="${m.id}" aria-expanded="false"><img src="images/${m.id}.png" alt="" loading="lazy"><span class="name">${esc(m.name)}</span><span class="sub">${m.level ? 'Level ' + m.level : esc(m.group)}</span>${dot(m)}</button>`;
 }
 
 function detail(m) {
@@ -21,6 +23,8 @@ function detail(m) {
 		<dl class="stats">${stat('Level', m.level || '–')}${stat('Health', num(m.health))}${stat('Damage', m.damage ? num(m.damage) : 'None')}${stat('Armor', num(m.armor))}${stat('Speed', m.speed)}${m.height ? stat('Size (w × h)', `${num(m.width)} × ${num(m.height)}`) : ''}</dl>
 		<p>${esc(m.lore)}</p>
 		${hits ? `<p><b>Against a new player:</b> a basic hit takes about ${num(m.damage * BLOW)} of 100 health before armor, so ${hits === 1 ? 'one hit kills' : hits + ' hits kill'}.</p>` : ''}
+		<p><b>In the game:</b> ${dot(m, true)} ${USED(m)}</p>
+		<p><b>Region:</b> ${esc(m.region || 'None yet')}</p>
 		<p><b>Where it lives:</b> ${m.lives ? esc(m.lives) : 'Does not spawn in the wild yet; use its spawn egg.'}</p>
 		${m.museum ? `<p><b>On display:</b> RPG Museum, ${esc(m.museum)}.</p>` : ''}
 		<div class="tables">${moves}${team}</div>
@@ -44,7 +48,7 @@ function show(id) {
 
 function draw() {
 	close(); const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean), temper = $('temper').value, sort = $('sort').value;
-	const fits = m => (!kind || m.section === kind) && (!temper || m.temper === temper) && words.every(w => `${m.name} ${m.group} ${m.section} ${m.lives || ''} ${m.lore}`.toLowerCase().includes(w));
+	const fits = m => (!kind || m.section === kind) && (!temper || m.temper === temper) && words.every(w => `${m.name} ${m.group} ${m.section} ${m.region || ''} ${m.lives || ''} ${m.lore}`.toLowerCase().includes(w));
 	const found = MOBS.filter(fits), grid = l => `<div class="grid">${l.map(card).join('')}</div>`;
 	$('count').textContent = found.length ? `${found.length} of ${MOBS.length} creatures` : 'No creature matches. Try a shorter search, or set type and temper back to all.';
 	if (sort) { const key = sort.replace('-', ''), way = sort[0] === '-' ? -1 : 1; found.sort((a, b) => (key === 'name' ? 0 : way * (a[key] - b[key])) || a.name.localeCompare(b.name)); $('list').innerHTML = found.length ? grid(found) : ''; return; }
