@@ -18,8 +18,9 @@ const jr = v => Math.floor(v + 0.5), dmg = l => jr((1 + 0.17 * l) * 10) / 10, hp
 const title = id => { const s = id.replace(/_/g, ' '); return s[0].toUpperCase() + s.slice(1); }, MOBS = new Map(), add = o => { if (!MOBS.has(o.id)) MOBS.set(o.id, o); };
 
 const SOULS = java('souls/SoulsKind.java'); { const m = /double damage\(\)\s*\{([^}]*)\}/.exec(SOULS)[1]; if (!/undead\(\) \? 0\.85 : 1\).*DROWNED_ADMIRAL \? 0\.7 : 1/.test(m)) throw new Error('SoulsKind.damage() has changed: bring build.js up to date'); }
+const PEACEFUL = new Set(); { const m = /boolean peaceful\(\)\s*\{\s*return ordinal\(\) >= (\w+)\.ordinal\(\) && ordinal\(\) <= (\w+)\.ordinal\(\);/.exec(SOULS), ids = constants(SOULS).map(a => a[0]), [a, b] = m ? [m[1], m[2]].map(q => ids.indexOf(q.toLowerCase())) : [-1, -1]; if (a < 0 || b < a) throw new Error('SoulsKind.peaceful() has changed: bring build.js up to date'); ids.slice(a, b + 1).forEach(q => PEACEFUL.add(q)); }
 for (const [id, name, level, health, armor, speed, width, height, , , , boss] of constants(SOULS)) { const undead = /^undead_/.test(id);
-	add({ id, name, level, health, armor, speed, damage: dmg(level) * (undead ? 0.85 : 1) * (id === 'drowned_admiral' ? 0.7 : 1), width, height, boss: !!boss, temper: 'Hostile', souls: true }); }
+	const calm = PEACEFUL.has(id); add({ id, name, level, health, armor, speed, damage: calm ? 0 : dmg(level) * (undead ? 0.85 : 1) * (id === 'drowned_admiral' ? 0.7 : 1), width, height, boss: !!boss, temper: calm ? 'Harmless' : 'Hostile', souls: true }); }
 for (let a of constants(java('beasts/BeastKind.java'))) { if (typeof a[1] === 'number') a = [a[0], a[0], ...a.slice(1)]; const [id, model, level, h, d, ar, speed, aggressive, , , width, height] = a; if (id === 'summoned_crab') continue; const weak = id === 'undead_hound' ? 0.85 : 1, f = d > 0;
 	add({ id, model, name: title(id), level, health: weak * (f ? hp(level, h, d) : h), damage: weak * (f ? dmg(level) : d), armor: f ? arm(level, ar) : ar, speed, width, height, temper: aggressive ? 'Hostile' : f ? 'Neutral' : 'Harmless' }); }
 for (const a of constants(java('beasts/SeaKind.java'))) { const [id, level, h, d, ar, speed, temper] = a, t = a.length > 10; add({ id, name: title(id), level, health: hp(level, h, d), damage: d > 0 ? dmg(level) : 0, armor: arm(level, ar), speed, width: t ? a[8] : a[9], height: t ? a[9] : a[8], temper: temper === 'HUNTS' ? 'Hostile' : d > 0 ? 'Neutral' : 'Harmless' }); }
@@ -40,19 +41,17 @@ info(['goblin']); for (const g of ['goblin', 'goblin_archer', 'goblin_shaman', '
 for (const m of stats.matchAll(/\binfo\(\s*"/g)) info(args(stats, m.index + 4).map(val));
 for (const f of ['YmirFauna', 'ReachFauna']) { const s = java(`beasts/${f}.java`), at = s.indexOf('{', s.indexOf('GLOSSARY =')); for (const row of args(s, at)) if (row) info(args(row, 0).map(val)); }
 
-// ---- where each stands in the museum (RPG Architecture), from the scripts that put them there
-const FLOOR = new Map(), HT = require(ARCH + '/hall_tower.js').data, src = f => fs.readFileSync(`${ARCH}/${f}`, 'utf8');
-for (const q of [...HT.NORTH, ...HT.SOUTH, ...HT.MIDDLE]) FLOOR.set(q[0], 3); for (const q of HT.GLOAM) FLOOR.set(q[0], 4); for (const q of HT.DARK) { FLOOR.set(q[0] + '_dark_blade', 5); FLOOR.set(q[0] + '_dark_guard', 5); }
-for (const o of require(ARCH + '/hall_menagerie.js').plan()) FLOOR.set(o.id, 3);
-for (const id of /MARK = new Set\('([^']+)'/.exec(src('hall_museum.js'))[1].split(' ')) FLOOR.set(id, 7);
-for (const m of src('hall_giants.js').matchAll(/\b(GIANTS|CYC|TROLL|OGRE|DEMON|APE) = \[([^\]]+)\]/g)) for (const id of m[2].match(/\w+/g)) FLOOR.set(id, /DEMON|APE/.test(m[1]) ? 9 : 8);
+// ---- where each stands in the world RPG Museum: its own record of who is in which room, and the rooms' names out of RpgMuseum.java
+const WORLD = process.env.RPG_MUSEUM || path.join(ARCH, '../../saves/RPG Museum'), PLACE = new Map(), rooms = require(ARCH + '/nbt.js').readGz(WORLD + '/data/fight_arena_museum.dat').root.v.data.v.rooms.v;
+const ROOM = args(java('RpgMuseum.java').replace(/^[\s\S]*?String\[\]\[\] NAMES =/, ''), 1).map(f => args(f, 0).map(val));
+for (const k in rooms) for (const e of rooms[k].v.items) { const id = (e.v || e).id.v.replace('fight_arena:', ''), f = Math.floor(k / 9), r = k % 9; if (!PLACE.has(id)) PLACE.set(id, { floor: f + 1, room: r + 1, name: ROOM[f][r] }); }
 
-// ---- who is in: every creature, the undead and the Dark Orders; not the cities' knights, nor their people
+// ---- who is in: every creature, the undead, the Dark Orders and the museum's great knights; not the cities' knights, nor their people, nor the Hollowed (kept out of RPG Museum too)
 const SECTION = { 'Bosses': 'Bosses', 'Menagerie': 'Menagerie', 'Gloamkin': 'Gloamkin', 'Giantkin': 'Giantkin', 'Dark Orders': 'Dark Orders', 'Goblins, orcs and giants': 'Goblins & orcs', 'Dragons': 'Dragons', 'Isle of Ymir': 'Isle of Ymir', 'Great Reach': 'Great Reach',
-	'Sea of Takkar': 'Sea of Takkar', 'Sea': 'Seas & waters', 'Water': 'Seas & waters', 'Cave water': 'Seas & waters', 'Black water under Grimspire': 'Seas & waters' };
+	'Wonders': 'Wonders', 'Wildlife': 'Peaceful Wilds', 'Colossi': 'Gentle Colossi', 'Great Knights': 'Great Knights', 'Sea of Takkar': 'Sea of Takkar', 'Sea': 'Seas & waters', 'Water': 'Seas & waters', 'Cave water': 'Seas & waters', 'Black water under Grimspire': 'Seas & waters' };
 const list = [], left = [];
-for (const m of MOBS.values()) { const i = INFO.get(m.id), dead = /^undead_/.test(m.id); if (!i || !i.group || i.group === 'Knights' && !dead && m.id !== 'destrier') { left.push(m.id + (i ? '' : ' (not in the in-game glossary)')); continue; }
-	m.section = dead ? 'Undead' : SECTION[i.group] || 'Wild beasts'; m.group = dead ? 'Undead' : m.id === 'destrier' ? 'War-horse' : i.group; m.floor = FLOOR.get(m.id);
+for (const m of MOBS.values()) { const i = INFO.get(m.id), dead = /^undead_/.test(m.id), at = PLACE.get(m.id); if (i && i.group === 'Knights' && at && /Great Knights/.test(at.name)) i.group = 'Great Knights'; if (!i || i.group === 'Hollowed' || !i.group || i.group === 'Knights' && !dead && m.id !== 'destrier') { left.push(m.id + (i ? '' : ' (not in the in-game glossary)')); continue; }
+	m.section = dead ? 'Undead' : SECTION[i.group] || 'Wild beasts'; m.group = dead ? 'Undead' : m.id === 'destrier' ? 'War-horse' : i.group; m.museum = at && `floor ${at.floor}, section ${at.room} (${at.name})`;
 	const lives = i.lines.filter(l => /^Lives: /.test(l)).map(l => l.slice(7)).join(' '); m.lore = i.lines.filter(l => !/^Lives: /.test(l)).join(' ');
 	m.lives = /^nowhere of itself/i.test(lives) ? '' : lives[0] ? lives[0].toUpperCase() + lives.slice(1) : ''; m.lives = m.lives.replace(/; (?:also )?from its egg, and on the .*$|; and in the barrow of the Hall.*$/, '.').replace(/ Also (?:in|on) [^.]*RPG Architecture\./g, '');
 	// (the in-game glossary says it spawns nowhere, but GrimStair has one in each of its groups)
@@ -60,7 +59,7 @@ for (const m of MOBS.values()) { const i = INFO.get(m.id), dead = /^undead_/.tes
 	if (m.temper === 'Neutral') m.temper = /hunts anyone|players on foot/i.test(m.lore) ? 'Hostile' : /territorial|turns on anyone|(?:be|you) until|(?:who)?ever comes within|within 2 blocks|\(4 blocks/i.test(m.lore) ? 'Territorial' : 'Neutral';
 	list.push(m); }
 for (const id of INFO.keys()) if (!MOBS.has(id)) throw new Error('in the in-game glossary, no stats found: ' + id);
-for (const id of FLOOR.keys()) if (!list.find(m => m.id === id)) throw new Error('in the museum, not in the list: ' + id);
+for (const id of PLACE.keys()) if (!MOBS.has(id) && id !== 'armour_figure') throw new Error('in the museum, not in the list: ' + id);
 
 // ---- the blows of those whose moves are written out: each one's share of the damage, blow by blow
 const MOVE = s => title(s.replace(/([a-z])([A-Z0-9])/g, '$1 $2')), soulsFile = id => RES + `data/fight_arena/souls/${id}.json`;
@@ -84,6 +83,6 @@ if (WORKER) { todo.forEach(picture); process.exit(0); }   // one share of the pi
 const N = Math.max(1, Math.min(6, Math.floor(require('os').cpus().length / 2), todo.length)), running = Array.from({ length: N }, (_, i) => new Promise((ok, no) => require('child_process').spawn(process.execPath, [__filename, todo.filter((m, k) => k % N === i).map(m => m.id).join(',')], { stdio: 'inherit', env: { ...process.env, GLOSSARY_WORKER: '1' } }).on('error', no).on('exit', c => c ? no(new Error('a share of the pictures failed')) : ok())));
 Promise.all(running).then(() => console.log(todo.length, 'pictures')).catch(e => { console.error(e.message); process.exitCode = 1; });
 
-const r2 = v => Math.round(v * 100) / 100, data = list.map(m => ({ id: m.id, name: m.name, section: m.section, group: m.group, level: m.level, health: r2(m.health), damage: r2(m.damage), armor: m.armor, speed: m.speed, width: m.width, height: m.height, temper: m.temper, boss: m.boss || undefined, floor: m.floor, lives: m.lives || undefined, lore: m.lore, moves: m.moves }));
+const r2 = v => Math.round(v * 100) / 100, data = list.map(m => ({ id: m.id, name: m.name, section: m.section, group: m.group, level: m.level, health: r2(m.health), damage: r2(m.damage), armor: m.armor, speed: m.speed, width: m.width, height: m.height, temper: m.temper, boss: m.boss || undefined, museum: m.museum, lives: m.lives || undefined, lore: m.lore, moves: m.moves }));
 fs.writeFileSync(OUT + '/data/mobs.js', '// Written by tools/build.js from the mod. Change the mod, not this.\nwindow.MOBS = [\n' + data.map(d => JSON.stringify(d)).join(',\n') + '\n];\n');
 const by = {}; for (const d of data) by[d.section] = (by[d.section] || 0) + 1; console.log(data.length, 'creatures', by); console.log('left out', left.length + ':', left.join(' '));

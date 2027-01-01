@@ -1,5 +1,5 @@
 'use strict';
-const KINDS = ['Bosses', 'Dark Orders', 'Undead', 'Gloamkin', 'Giantkin', 'Goblins & orcs', 'Dragons', 'Menagerie', 'Wild beasts', 'Great Reach', 'Isle of Ymir', 'Seas & waters', 'Sea of Takkar'];
+const KINDS = ['Bosses', 'Dark Orders', 'Great Knights', 'Undead', 'Gloamkin', 'Giantkin', 'Goblins & orcs', 'Dragons', 'Menagerie', 'Wonders', 'Gentle Colossi', 'Peaceful Wilds', 'Wild beasts', 'Great Reach', 'Isle of Ymir', 'Seas & waters', 'Sea of Takkar'];
 const $ = id => document.getElementById(id), MOBS = window.MOBS, byId = new Map(MOBS.map(m => [m.id, m]));
 let kind = '', open = null;
 
@@ -22,7 +22,7 @@ function detail(m) {
 		<p>${esc(m.lore)}</p>
 		${hits ? `<p><b>Against a new player:</b> a basic hit takes about ${num(m.damage * BLOW)} of 100 health before armor, so ${hits === 1 ? 'one hit kills' : hits + ' hits kill'}.</p>` : ''}
 		<p><b>Where it lives:</b> ${m.lives ? esc(m.lives) : 'Does not spawn in the wild yet; use its spawn egg.'}</p>
-		${m.floor ? `<p><b>On display:</b> museum floor ${m.floor}.</p>` : ''}
+		${m.museum ? `<p><b>On display:</b> RPG Museum, ${esc(m.museum)}.</p>` : ''}
 		<div class="tables">${moves}${team}</div>
 	</div><button class="close" aria-label="Close">×</button>`;
 }
