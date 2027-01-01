@@ -39,8 +39,13 @@ h2 small { font: 14px "Segoe UI", system-ui, sans-serif; color: var(--soft); mar
 .tables { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; font-size: 22px; line-height: 1; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 .close:hover { background: var(--stage-up); }
+#top, .type { display: none; }
 @media (max-width: 760px) {
+	#top:not([hidden]) { display: grid; place-items: center; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 3; width: 44px; height: 44px; padding: 0; color: #20242a; background: var(--accent); border: 0; border-radius: 50%; box-shadow: 0 2px 8px #0008; cursor: pointer; }
 	header { position: static; padding: 12px 14px; } main { padding: 10px 14px 40px; }
+	nav { display: none; }
+	.tools { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; flex-basis: 100%; }
+	.tools input { grid-column: 1 / -1; max-width: none; } .tools .type { display: block; } .tools select { display: block; width: 100%; padding: 8px 4px; margin-top: 2px; font-size: 14px; }
 	.grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 	.detail { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 14px; scroll-margin-top: 10px; } .detail > img { height: 260px; }
 }

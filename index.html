@@ -12,15 +12,17 @@
 	<h1>Mob Glossary</h1>
 	<div class="tools">
 		<input id="search" type="search" placeholder="Search name, place or lore" aria-label="Search creatures" autocomplete="off">
+		<label class="type">Type <select id="type"></select></label>
 		<label>Temper <select id="temper"><option value="">Any</option><option>Hostile</option><option>Territorial</option><option>Neutral</option><option>Harmless</option></select></label>
-		<label>Sort <select id="sort"><option value="">By kind</option><option value="name">Name</option><option value="-level">Level, high first</option><option value="level">Level, low first</option><option value="-health">Health</option><option value="-damage">Damage</option></select></label>
+		<label>Sort <select id="sort"><option value="name" selected>Name</option><option value="">By type</option><option value="-level">Level, high first</option><option value="level">Level, low first</option><option value="-health">Health</option><option value="-damage">Damage</option></select></label>
 	</div>
-	<nav id="kinds" aria-label="Kinds of creature"></nav>
+	<nav id="kinds" aria-label="Type of creature"></nav>
 </header>
 <main>
 	<p id="count" role="status"></p>
 	<div id="list"></div>
 </main>
+<button id="top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <script src="data/mobs.js"></script>
 <script src="app.js"></script>
 </body>

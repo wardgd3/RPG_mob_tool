@@ -46,15 +46,22 @@ function draw() {
 	close(); const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean), temper = $('temper').value, sort = $('sort').value;
 	const fits = m => (!kind || m.section === kind) && (!temper || m.temper === temper) && words.every(w => `${m.name} ${m.group} ${m.section} ${m.lives || ''} ${m.lore}`.toLowerCase().includes(w));
 	const found = MOBS.filter(fits), grid = l => `<div class="grid">${l.map(card).join('')}</div>`;
-	$('count').textContent = found.length ? `${found.length} of ${MOBS.length} creatures` : 'No creature matches. Try a shorter search, or set kind and temper back to all.';
+	$('count').textContent = found.length ? `${found.length} of ${MOBS.length} creatures` : 'No creature matches. Try a shorter search, or set type and temper back to all.';
 	if (sort) { const key = sort.replace('-', ''), way = sort[0] === '-' ? -1 : 1; found.sort((a, b) => (key === 'name' ? 0 : way * (a[key] - b[key])) || a.name.localeCompare(b.name)); $('list').innerHTML = found.length ? grid(found) : ''; return; }
 	$('list').innerHTML = KINDS.map(k => [k, found.filter(m => m.section === k)]).filter(([, l]) => l.length).map(([k, l]) => `<h2>${esc(k)}<small>${l.length}</small></h2>${grid(l)}`).join('');
 }
 
 $('kinds').innerHTML = ['', ...KINDS].map(k => `<button data-kind="${esc(k)}" aria-pressed="${!k}">${esc(k) || 'All'}</button>`).join('');
-$('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.kind; for (const q of $('kinds').children) q.setAttribute('aria-pressed', q === b); draw(); });
+$('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick(b.dataset.kind); });
+$('type').innerHTML = ['', ...KINDS].map(k => `<option value="${esc(k)}">${esc(k) || 'All'}</option>`).join(''); $('type').value = '';   // the same choice as a dropdown, for narrow screens (style.css)
+$('type').addEventListener('change', () => pick($('type').value));
+function pick(k) { kind = k; $('type').value = k; for (const q of $('kinds').children) q.setAttribute('aria-pressed', q.dataset.kind === k); draw(); }
 $('list').addEventListener('click', e => { if (e.target.closest('.close')) return close(true); const c = e.target.closest('.card'); if (c) show(c.dataset.id); });
 $('search').addEventListener('input', draw); for (const id of ['temper', 'sort']) $(id).addEventListener('change', draw);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(true); });
+// back to top: shown on narrow screens (style.css) once the list has been scrolled a screen down
+const far = () => { $('top').hidden = scrollY < innerHeight; };
+addEventListener('scroll', far, { passive: true }); far();
+$('top').addEventListener('click', () => { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
 const fromLink = () => { const id = location.hash.slice(1); if (byId.has(id) && open !== id) show(id); };
 draw(); addEventListener('hashchange', fromLink); fromLink();
