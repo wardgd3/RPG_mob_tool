@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mob Glossary</title>
+<link rel="icon" href="images/hollow_king.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+	<h1>Mob Glossary</h1>
+	<div class="tools">
+		<input id="search" type="search" placeholder="Search name, place or lore" aria-label="Search creatures" autocomplete="off">
+		<label>Temper <select id="temper"><option value="">Any</option><option>Hostile</option><option>Territorial</option><option>Neutral</option><option>Harmless</option></select></label>
+		<label>Sort <select id="sort"><option value="">By kind</option><option value="name">Name</option><option value="-level">Level, high first</option><option value="level">Level, low first</option><option value="-health">Health</option><option value="-damage">Damage</option></select></label>
+	</div>
+	<nav id="kinds" aria-label="Kinds of creature"></nav>
+</header>
+<main>
+	<p id="count" role="status"></p>
+	<div id="list"></div>
+</main>
+<script src="data/mobs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

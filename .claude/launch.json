@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mob-glossary", "runtimeExecutable": "node", "runtimeArgs": ["C:/Users/wardg/OneDrive/Desktop/Projects/MC/mob_tool/tools/serve.js"], "port": 5190 }
+  ]
+}
